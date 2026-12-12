@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Simple Chat App</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <h1>Simple Chat App</h1>
+        <label for="usernameInput">Name:</label>
+        <input id="usernameInput" type="text" maxlength="30" placeholder="Enter your name">
+        <div id="chat" role="log" aria-live="polite"></div>
+        <label for="messageInput">Message:</label>
+        <input id="messageInput" type="text" maxlength="500" placeholder="Type your message">
+        <span id="characterCount">0 / 500</span>
+        <button id="sendButton" type="button">Send</button>
+        <button id="clearButton" type="button">Clear Chat</button>
+        <label for="replyInput">Incoming reply:</label>
+        <input id="replyInput" type="text" maxlength="500" placeholder="Enter an incoming reply">
+        <button id="replyButton">Reply</button>
+        <button id="exportButton" type="button">Export Chat</button>
+        <script src="script.js"></script>
+    </body>
+</html>

@@ -1,0 +1,169 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, sans-serif;
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 20px;
+    box-sizing: border-box;
+    background: #ffffff;
+}
+#chat {
+    border: 1px solid #ccc;
+    height: 300px;
+    overflow-y: auto;
+    padding: 10px;
+    margin: 8px 0;
+    background: #f8fafc;
+}
+#chat p {
+    background: #e8f0fe;
+    padding: 8px;
+    border-radius: 8px;
+    word-wrap: break-word;
+}
+
+#chat p:last-child {
+    margin-bottom: 0;
+}
+
+#chat p.outgoing {
+    background: #2563eb;
+    color: white;
+    max-width: 80%;
+    margin-left: auto;
+    margin-right: 0;
+    width: fit-content;
+}
+
+#chat p:not(.outgoing) {
+    background: #e8f0fe;
+    color: #111827;
+    max-width: 80%;
+    margin-right: auto;
+    width: fit-content;
+}
+
+#chat p.incoming {
+    background: #e2e8e0;
+    color: #111827;
+    max-width: 80%;
+    margin-right: auto;
+    width: fit-content;
+}
+
+
+#chat p small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.75;
+    text-align: right;
+}
+
+#messageInput {
+    width: 60%;
+    padding: 8px;
+    border: 1px solid #ccc; 
+    border-radius: 6px;
+    transition: border-color 0.2s;
+}
+
+#messageInput:focus {
+    outline: 2px solid #2563eb;
+}
+
+#messageInput:hover {
+    border-color: #2563eb;
+}
+
+#usernameInput {
+    width: 60%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+label {
+    display: block;
+    margin-bottom:6px;
+    font-weight: bold;
+}
+
+#sendButton {
+    padding: 8px 12px;
+    cursor: pointer;
+    border: none; border-radius: 6px;
+    background: #2563eb;
+    color: white;
+    margin-left: 6px;
+    transition: background 0.2s;
+}
+
+#sendButton:hover {
+    background: #1d4ed8;
+}
+
+#sendButton:active {
+    background: #1e40af;
+}
+
+#sendButton:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+#clearButton {
+    padding: 8px 12px;
+    cursor: pointer;
+    border: 1px solid;
+    border-radius: 6px;
+    background: white;
+    color: #334155;
+    margin-left: 6px;
+    transition: background 0.2s;
+}
+#clearButton:hover {
+    background: #f1f5f9;
+}
+#clearButton:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+#exportbutton.disabled {
+    background: #e2e8e0;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+#characterCount {
+display: block;
+margin-top: 6px;
+color: #666;
+font-size: 12px;
+}
+#usernameInput:focus,
+#usernameInput:hover {
+    border-color: #2563eb;
+    outline: 2px solid #2563eb;
+}
+
+@media (max-width: 500px) {
+    body{
+        margin: 20px 10px;
+    }
+    #messageInput {
+        width: 60%;
+    }
+    #chat {
+        height: 240px;
+    }
+
+    #usernameInput {
+        width: 60%;
+        margin-bottom: 10px;
+    }
+}
