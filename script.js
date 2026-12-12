@@ -16,7 +16,8 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 const googleSignInButton = document.getElementById("googleSignInButton");
-const messagesRef = collection(db, "messages");
+let roomId = "general";
+let messagesRef = collection(db, "rooms", roomId, "messages");
 signInAnonymously(auth).catch(function(error) {
     console.error("Anonymous sign-in failed:", error);
 });
@@ -41,9 +42,35 @@ const usernameInput = document.getElementById("usernameInput");
 const replyInput = document.getElementById("replyInput");
 const replyButton = document.getElementById("replyButton");
 const exportButton = document.getElementById("exportButton");
+const roomInput = document.getElementById("roomInput");
+const joinRoomButton = document.getElementById("joinRoomButton");
+let unsubscribeMessages = null;
 const usernameKey = "simple-chat-username";
 
 let messages = [];
+function joinRoom() {
+    const code = roomInput.value.trim().toLowerCase();
+    if (code === "") {
+        return;
+    }
+    roomId = code;
+    if (unsubscribeMessages) {
+        unsubscribeMessages();
+    }
+    chat.replaceChildren();
+    messages = [];
+    clearButton.disabled = true;
+    exportButton.disabled = true;
+    messagesRef = collection(db, "rooms", roomId, "messages");
+    const messageQuery = query(messagesRef, orderBy("createdAt"));
+
+    unsubscribeMessages = onSnapshot(messageQuery, function(snapshot) {
+        messages = snapshot.docs.map(function(documentSnapshot) {
+            return documentSnapshot.data();
+        });
+        renderMessages();
+    });
+}
 
 const savedUsername = localStorage.getItem(usernameKey);
 if (savedUsername) {
@@ -198,16 +225,5 @@ clearButton.setAttribute("aria-label", "Clear all chat messages");
 replyButton.setAttribute("aria-label", "Send incoming reply");
 exportButton.setAttribute("aria-label", "Export chat messages");
 
-const messagesQuery = query(messagesRef, orderBy("createdAt"));
-onSnapshot(messagesQuery, function (snapshot) {
-    messages = snapshot.docs.map(function (documentSnapshot) {
-        const data = documentSnapshot.data();
-        return {
-            username: data.username,
-            text: data.text,
-            time: data.time,
-            type: data.type
-        };
-    });
-    renderMessages();
-});
+joinRoomButton.addEventListener("click", joinRoom);
+joinRoom();
