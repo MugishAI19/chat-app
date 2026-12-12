@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -14,6 +14,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+const googleSignInButton = document.getElementById("googleSignInButton");
 const messagesRef = collection(db, "messages");
 signInAnonymously(auth).catch(function(error) {
     console.error("Anonymous sign-in failed:", error);
@@ -21,6 +23,13 @@ signInAnonymously(auth).catch(function(error) {
 let signedIn = false;
 onAuthStateChanged(auth, function (user) {
     signedIn = user !== null;
+    if(user && user.displayName) {
+        usernameInput.value = user.displayName;
+        localStorage.setItem(usernameKey, user.displayName);
+    }
+})
+googleSignInButton.addEventListener("click", async function () {
+    await signInWithPopup(auth, googleProvider);
 })
 
 const sendButton = document.getElementById("sendButton");
