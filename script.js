@@ -1,4 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -12,7 +13,15 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
 const messagesRef = collection(db, "messages");
+signInAnonymously(auth).catch(function(error) {
+    console.error("Anonymous sign-in failed:", error);
+});
+let signedIn = false;
+onAuthStateChanged(auth, function (user) {
+    signedIn = user !== null;
+})
 
 const sendButton = document.getElementById("sendButton");
 const clearButton = document.getElementById("clearButton");
@@ -72,6 +81,9 @@ function renderMessages() {
 }
 
 async function sendMessage() {
+    if (!signedIn) {
+        return;
+    }
     const username = usernameInput.value.trim() || "Anonymous";
     const text = messageInput.value.trim();
 
@@ -97,6 +109,9 @@ async function sendMessage() {
 }
 
 async function sendReply() {
+    if (!signedIn) {
+        return;
+    }
     const text = replyInput.value.trim();
 
     if (text === "" || text.length > 500) {
