@@ -22,13 +22,6 @@ signInAnonymously(auth).catch(function(error) {
     console.error("Anonymous sign-in failed:", error);
 });
 let signedIn = false;
-onAuthStateChanged(auth, function (user) {
-    signedIn = user !== null;
-    if(user && user.displayName) {
-        usernameInput.value = user.displayName;
-        localStorage.setItem(usernameKey, user.displayName);
-    }
-})
 googleSignInButton.addEventListener("click", async function () {
     await signInWithPopup(auth, googleProvider);
 })
@@ -49,7 +42,7 @@ const usernameKey = "simple-chat-username";
 
 let messages = [];
 function joinRoom() {
-    const code = roomInput.value.trim().toLowerCase();
+    const code = roomInput.value.trim().toLowerCase() || "general";
     if (code === "") {
         return;
     }
@@ -76,6 +69,14 @@ const savedUsername = localStorage.getItem(usernameKey);
 if (savedUsername) {
     usernameInput.value = savedUsername;
 }
+
+onAuthStateChanged(auth, function (user) {
+    signedIn = user !== null;
+    if (user && user.displayName) {
+        usernameInput.value = user.displayName;
+        localStorage.setItem(usernameKey, user.displayName);
+    }
+});
 
 usernameInput.addEventListener("input", function () {
     usernameInput.value = usernameInput.value.trimStart();
