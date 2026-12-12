@@ -37,6 +37,7 @@ const replyButton = document.getElementById("replyButton");
 const exportButton = document.getElementById("exportButton");
 const roomInput = document.getElementById("roomInput");
 const joinRoomButton = document.getElementById("joinRoomButton");
+const copyInviteButton = document.getElementById("copyInviteButton");
 let unsubscribeMessages = null;
 const usernameKey = "simple-chat-username";
 
@@ -47,6 +48,9 @@ function joinRoom() {
         return;
     }
     roomId = code;
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", roomId);
+    window.history.replaceState({}, "", url);
     if (unsubscribeMessages) {
         unsubscribeMessages();
     }
@@ -225,6 +229,16 @@ sendButton.setAttribute("aria-label", "Send chat message");
 clearButton.setAttribute("aria-label", "Clear all chat messages");
 replyButton.setAttribute("aria-label", "Send incoming reply");
 exportButton.setAttribute("aria-label", "Export chat messages");
-
+const urlRoom = new URL(window.location.href).searchParams.get("room");
+if (urlRoom) {
+    roomInput.value = urlRoom;
+}
 joinRoomButton.addEventListener("click", joinRoom);
+copyInviteButton.addEventListener("click", async function() {
+    await navigator.clipboard.writeText(window.location.href);
+    copyInviteButton.textContent = "Invite Copied";
+    setTimeout(function () {
+        copyInviteButton.textContent = "Copy Invite Link";
+    }, 2000);
+});
 joinRoom();
