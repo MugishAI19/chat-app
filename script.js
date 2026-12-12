@@ -1,100 +1,166 @@
-const sendButton=document.getElementById("sendButton");
-const clearButton=document.getElementById("clearButton");
-const messageInput=document.getElementById("messageInput");
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyC-Mp5Qhteq9kjo-l2ir9qgyviZBYn9ZQo",
+    authDomain: "chat-app-live-a4500.firebaseapp.com",
+    projectId: "chat-app-live-a4500",
+    storageBucket: "chat-app-live-a4500.firebasestorage.app",
+    messagingSenderId: "443059438098",
+    appId: "1:443059438098:web:4fdfe2e4dc14327cc4cecb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const messagesRef = collection(db, "messages");
+
+const sendButton = document.getElementById("sendButton");
+const clearButton = document.getElementById("clearButton");
+const messageInput = document.getElementById("messageInput");
 const chat = document.getElementById("chat");
 const characterCount = document.getElementById("characterCount");
 const usernameInput = document.getElementById("usernameInput");
 const replyInput = document.getElementById("replyInput");
 const replyButton = document.getElementById("replyButton");
-const exportButton =document.getElementById("exportButton");
-const storageKey = "simple-chat-messages";
+const exportButton = document.getElementById("exportButton");
 const usernameKey = "simple-chat-username";
+
 let messages = [];
-function sendMessage() {
+
+const savedUsername = localStorage.getItem(usernameKey);
+if (savedUsername) {
+    usernameInput.value = savedUsername;
+}
+
+usernameInput.addEventListener("input", function () {
+    usernameInput.value = usernameInput.value.trimStart();
+    localStorage.setItem(usernameKey, usernameInput.value);
+});
+
+messageInput.setAttribute("autocomplete", "off");
+sendButton.disabled = true;
+messageInput.focus();
+
+function formatTimestamp(createdAt) {
+    if (!createdAt) {
+        return "";
+    }
+    return new Date(createdAt.toDate()).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function renderMessages() {
+    chat.replaceChildren();
+
+    for (const item of messages) {
+        const message = document.createElement("p");
+        const savedUsername = item.username || "Anonymous";
+        message.textContent = savedUsername + ": " + item.text;
+        message.classList.add(item.type === "incoming" ? "incoming" : "outgoing");
+
+        const timestamp = document.createElement("small");
+        timestamp.textContent = item.time || "";
+        message.append(timestamp);
+        chat.appendChild(message);
+    }
+
+    clearButton.disabled = messages.length === 0;
+    exportButton.disabled = messages.length === 0;
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
     const username = usernameInput.value.trim() || "Anonymous";
     const text = messageInput.value.trim();
-    const displayText = username + ": " + text;
-    if (text !== "" && text.length <= 500) {
-        const message = document.createElement("p");
-        const now = new Date();
-        const time = now.toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit"
-        });
-        message.textContent = displayText;
-        const timestamp = document.createElement("small");
-        timestamp.textContent = time;
-        timestamp.style.display = "block";
-        timestamp.style.fontSize = "11px";
-        message.append(timestamp);
-        message.classList.add("outgoing");
-        chat.appendChild(message);
-        messages.push({
-            username: username,
-            text: text,
-            time: time,
-            type: "outgoing"
-        });
-        localStorage.setItem(storageKey, JSON.stringify(messages));
-        clearButton.disabled = false;
-        chat.scrollTop = chat.scrollHeight;
 
-        messageInput.value = "";
-        characterCount.textContent = "0 / 500";
-        sendButton.disabled = true;
-        messageInput.focus();
-        exportButton.disabled = false;
+    if (text === "" || text.length > 500) {
+        return;
     }
-    
-}
-sendButton.addEventListener("click", sendMessage);
-replyButton.addEventListener("click", function () {
-    const text = replyInput.value.trim();
-    if (text !== "" && text.length <=500) {
-        const message = document.createElement("p");
-        message.classList.add("incoming");
-        message.textContent = "Guest: " + text;
 
-        const timestamp = document.createElement("small");
-        timestamp.textContent = new Date().toLocaleTimeString([], {
+    await addDoc(messagesRef, {
+        username: username,
+        text: text,
+        time: new Date().toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit"
-        });
-        message.append(timestamp);
-        chat.appendChild(message);
-        messages.push({
-            username: "Guest",
-            text: text,
-            time: timestamp.textContent,
-            type: "incoming"
-        });
-        localStorage.setItem(storageKey, JSON.stringify(messages));
-        chat.scrollTop = chat.scrollHeight;
-        clearButton.disabled = false;
-        exportButton.disabled = false;
-        replyInput.value = "";
-        replyInput.focus();
-    } 
+        }),
+        type: "outgoing",
+        createdAt: serverTimestamp()
+    });
+
+    messageInput.value = "";
+    characterCount.textContent = "0 / 500";
+    sendButton.disabled = true;
+    messageInput.focus();
+}
+
+async function sendReply() {
+    const text = replyInput.value.trim();
+
+    if (text === "" || text.length > 500) {
+        return;
+    }
+
+    await addDoc(messagesRef, {
+        username: "Guest",
+        text: text,
+        time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit"
+        }),
+        type: "incoming",
+        createdAt: serverTimestamp()
+    });
+
+    replyInput.value = "";
+    replyInput.focus();
+}
+
+sendButton.addEventListener("click", sendMessage);
+replyButton.addEventListener("click", sendReply);
+
+messageInput.addEventListener("input", function () {
+    characterCount.textContent = messageInput.value.length + " / 500";
+    sendButton.disabled = messageInput.value.trim() === "";
 });
-clearButton.addEventListener("click", function () {
-    chat.innerHTML = "";
-    messages = [];
-    localStorage.removeItem(storageKey);
-    clearButton.disabled = true;
+
+messageInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+});
+
+replyInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+        sendReply();
+    }
+});
+
+clearButton.addEventListener("click", async function () {
+    const snapshot = await getDocs(messagesRef);
+
+    for (const documentSnapshot of snapshot.docs) {
+        await deleteDoc(documentSnapshot.ref);
+    }
+
     messageInput.value = "";
     characterCount.textContent = "0 / 500";
     sendButton.disabled = true;
     messageInput.focus();
 });
-exportButton.addEventListener("click", function() {
+
+exportButton.addEventListener("click", function () {
     if (messages.length === 0) {
         return;
     }
-    const lines = messages.map(function(message) {
-        return message.time + " " + message.username + " " + message.text;
+
+    const lines = messages.map(function (message) {
+        return message.time + " " + message.username + ": " + message.text;
     });
     const text = lines.join("\n");
-    const blob = new Blob ([text], { type: "text/plain" });
+    const blob = new Blob([text], { type: "text/plain" });
     const downloadUrl = URL.createObjectURL(blob);
     const downloadLink = document.createElement("a");
     downloadLink.href = downloadUrl;
@@ -102,59 +168,22 @@ exportButton.addEventListener("click", function() {
     downloadLink.click();
     URL.revokeObjectURL(downloadUrl);
 });
-replyInput.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-        replyButton.click();
-    }
-});
-messageInput.focus();
-sendButton.disabled = true;
-messageInput.addEventListener("keydown", function(event){
-    if(event.key === "Enter") {
-        sendMessage();
-    }
-});
+
 sendButton.setAttribute("aria-label", "Send chat message");
-clearButton.setAttribute("aria-label", "clear all chat messages");
-usernameInput.addEventListener("input", function () {
-    usernameInput.value = usernameInput.value.trimStart();
-    localStorage.setItem(usernameKey, usernameInput.value);
+clearButton.setAttribute("aria-label", "Clear all chat messages");
+replyButton.setAttribute("aria-label", "Send incoming reply");
+exportButton.setAttribute("aria-label", "Export chat messages");
+
+const messagesQuery = query(messagesRef, orderBy("createdAt"));
+onSnapshot(messagesQuery, function (snapshot) {
+    messages = snapshot.docs.map(function (documentSnapshot) {
+        const data = documentSnapshot.data();
+        return {
+            username: data.username,
+            text: data.text,
+            time: data.time,
+            type: data.type
+        };
+    });
+    renderMessages();
 });
-messageInput.setAttribute("autocomplete", "off");
-const savedUsername = localStorage.getItem(usernameKey);
-if (savedUsername) {
-    usernameInput.value = savedUsername;
-}
-messageInput.addEventListener("input", function() {
-    characterCount.textContent = messageInput.value.length + "/500";
-    sendButton.disabled = messageInput.value.trim() === "";
-});
-const savedMessages = localStorage.getItem(storageKey);
-if (savedMessages) {
-    try {
-        messages = JSON.parse(savedMessages);
-    } catch (error) {
-        messages = [];
-        localStorage.removeItem(storageKey);
-    };
-    for(const savedMessage of messages) {
-        const message = document.createElement("p");
-        const savedUsername = savedMessage.username || "Anonymous";
-        message.textContent = savedUsername + ": " + savedMessage.text;
-        if (savedMessage.type === "incoming") {
-            message.classList.add("incoming");
-        } else {
-            message.classList.add("outgoing");
-        }
-        const timestamp = document.createElement("small");
-        timestamp.textContent = savedMessage.time;
-        message.append(timestamp);
-        chat.appendChild(message);
-    }
-    clearButton.disabled = messages.length === 0;
-    chat.scrollTop=chat.scrollHeight;
-}
-if (chat.innerHTML === "") {
-    clearButton.disabled = true;
-}
-exportButton.disabled = messages.length === 0;
