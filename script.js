@@ -81,12 +81,22 @@ function joinRoom() {
         snapshot.docs.forEach(function (documentSnapshot) {
             const member = documentSnapshot.data();
             const item = document.createElement("li");
+            const status = member.online ? "online" : "offline";
+            let seen = "",
+
+            if (member.lastSeen) {
+                seen = " - " + member.lastSeen.toDate().toLocaleString();
+            }
+
             item.textContent = 
                 (member.name || "Anonymous") + 
-                (member.online ? " -Online" : " - Offline");
+                " - " + status +
+                seen;
+
             presenceList.append(item);
         });
     });
+    
     const user = auth.currentUser;
     if(user) {
         const presenceRef = doc(db, "rooms", roomId, "presence", user.uid);
