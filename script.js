@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc, doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyC-Mp5Qhteq9kjo-l2ir9qgyviZBYn9ZQo",
@@ -37,8 +37,10 @@ const replyButton = document.getElementById("replyButton");
 const exportButton = document.getElementById("exportButton");
 const roomInput = document.getElementById("roomInput");
 const joinRoomButton = document.getElementById("joinRoomButton");
+const presenceList = document.getElementById("presenceList");
 const copyInviteButton = document.getElementById("copyInviteButton");
 let unsubscribeMessages = null;
+let unsubscribePresence = null;
 const usernameKey = "simple-chat-username";
 
 let messages = [];
@@ -67,7 +69,58 @@ function joinRoom() {
         });
         renderMessages();
     });
+    if (unsubscribePresence) {
+        unsubscribePresence();
+    }
+    
+    const presenceRef = collection(db, "rooms", roomId, "presence");
+
+    unsubscribePresence = onSnapshot(presenceRef, function (snapshot) {
+        presenceList.replaceChildren();
+
+        snapshot.docs.forEach(function (documentSnapshot) {
+            const member = documentSnapshot.data();
+            const item = document.createElement("li");
+            item.textContent = 
+                (member.name || "Anonymous") + 
+                (member.online ? " -Online" : " - Offline");
+            presenceList.append(item);
+        });
+    });
+    const user = auth.currentUser;
+    if(user) {
+        const presenceRef = doc(db, "rooms", roomId, "presence", user.uid);
+        setDoc(presenceRef, {
+            name: usernameInput.value.trim() || "Anonymous",
+            online: true,
+            lastSeen: serverTimestamp()
+        });
+    }
 }
+
+async function setPresenceOffline() {
+    const user = auth.currentUser;
+    if (!user) {
+        return;
+    }
+    
+    const presenceRef = doc(db, "rooms", roomId, "presence", user.uid);
+    await setDoc(presenceRef, {
+        name: usernameInput.value.trim() || "Anonymous",
+        online: false,
+        lastSeen: serverTimestamp()
+    }, {merge: true});
+}
+
+document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+        setPresenceOffline();
+    } else {
+        joinRoom();
+    }
+});
+
+window.addEventListener("beforeunload", setPresenceOffline);
 
 const savedUsername = localStorage.getItem(usernameKey);
 if (savedUsername) {
@@ -80,11 +133,30 @@ onAuthStateChanged(auth, function (user) {
         usernameInput.value = user.displayName;
         localStorage.setItem(usernameKey, user.displayName);
     }
+
+    if (user) {
+        const presenceRef = doc(db, "rooms", roomId, "presence", user.uid);
+        setDoc(presenceRef, {
+            name: usernameInput.value.trim() || "Anonymous",
+            online: true,
+            lastSeen: serverTimestamp()
+        });
+    }
 });
 
 usernameInput.addEventListener("input", function () {
     usernameInput.value = usernameInput.value.trimStart();
     localStorage.setItem(usernameKey, usernameInput.value);
+
+    const user = auth.currentUser;
+    if (user) {
+        const presenceRef = doc(db, "rooms", roomId, "presence", user.uid);
+        setDoc(presenceRef, {
+            name: usernameInput.value.trim() || "Anonymous",
+            online: true,
+            lastSeen: serverTimestamp()
+        });
+    }
 });
 
 messageInput.setAttribute("autocomplete", "off");
