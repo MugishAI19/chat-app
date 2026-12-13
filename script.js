@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc, doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc, doc, setDoc, updateDoc, runTransaction, getDoc} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyC-Mp5Qhteq9kjo-l2ir9qgyviZBYn9ZQo",
@@ -44,7 +44,7 @@ let unsubscribePresence = null;
 const usernameKey = "simple-chat-username";
 
 let messages = [];
-function joinRoom() {
+async function joinRoom() {
     const code = roomInput.value.trim().toLowerCase() || "general";
     if (code === "") {
         return;
@@ -52,6 +52,17 @@ function joinRoom() {
     roomId = code;
     const url = new URL(window.location.href);
     url.searchParams.set("room", roomId);
+    const roomRef = doc(db, "rooms", roomId);
+    await runTransaction(db, async function (transaction) {
+        const roomSnapshot = await transaction.get(roomRef);
+
+        if (!roomSnapshot.exists()) {
+            transaction.set(roomRef, {
+                ownerUid: auth.currentUser.uid,
+                createdAt: serverTimestamp()
+            });
+        }
+    });
     window.history.replaceState({}, "", url);
     if (unsubscribeMessages) {
         unsubscribeMessages();
@@ -277,6 +288,24 @@ replyInput.addEventListener("keydown", function (event) {
 });
 
 clearButton.addEventListener("click", async function () {
+    const user = auth.currentUser;
+    if (!user) {
+        return;
+    }
+
+    const roomRef = doc(db, "rooms", roomId);
+    const roomSnapshot = await getDoc(roomRef);
+
+    if (!roomSnapshot.exists()) {
+        return;
+    }
+
+    const roomData = roomSnapshot.data();
+    if (roomData.ownerId !== user.uid) {
+        alert("Only the room owner can clear this chat.");
+        return;
+    }
+
     const snapshot = await getDocs(messagesRef);
 
     for (const documentSnapshot of snapshot.docs) {
