@@ -301,7 +301,7 @@ clearButton.addEventListener("click", async function () {
     }
 
     const roomData = roomSnapshot.data();
-    if (roomData.ownerId !== user.uid) {
+    if (roomData.ownerUid !== user.uid) {
         alert("Only the room owner can clear this chat.");
         return;
     }
