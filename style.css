@@ -114,6 +114,27 @@ label {
     cursor: not-allowed;
 }
 
+#voiceButton {
+    padding: 8px 12px;
+    cursor: pointer;
+    background: #2563eb;
+    margin-left: 6px;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+#chat audio {
+    display: block;
+    max-width: 100%;
+    margin-top: 6px;
+}
+
+#voiceButton:hover {
+    background: #2403fa;
+}
+
 #clearButton {
     padding: 8px 12px;
     cursor: pointer;

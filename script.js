@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc, doc, setDoc, updateDoc, runTransaction, getDoc} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, getDocs, deleteDoc, doc, setDoc, updateDoc, runTransaction, getDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
 const firebaseConfig = {
     apiKey: "AIzaSyC-Mp5Qhteq9kjo-l2ir9qgyviZBYn9ZQo",
     authDomain: "chat-app-live-a4500.firebaseapp.com",
@@ -13,6 +13,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 const googleSignInButton = document.getElementById("googleSignInButton");
@@ -37,11 +38,17 @@ const roomInput = document.getElementById("roomInput");
 const joinRoomButton = document.getElementById("joinRoomButton");
 const presenceList = document.getElementById("presenceList");
 const copyInviteButton = document.getElementById("copyInviteButton");
+const voiceButton = document.getElementById("voiceButton");
 let unsubscribeMessages = null;
 let unsubscribePresence = null;
 const usernameKey = "simple-chat-username";
 
 let messages = [];
+let mediaRecorder = null;
+let audioChunks = [];
+let recordingStream = null;
+let isRecording = false;
+
 async function joinRoom() {
     const code = roomInput.value.trim().toLowerCase() || "general";
     if (code === "") {
@@ -198,7 +205,13 @@ function renderMessages() {
     for (const item of messages) {
         const message = document.createElement("p");
         const savedUsername = item.username || "Anonymous";
-        message.textContent = savedUsername + ": " + item.text;
+        if(item.type === "audio") {
+            message.textContent = savedUsername + ": ";
+            const audio = document.createElement("audio");
+            audio.src = item.audioUrl;
+            audio.controls = true;
+            message.append(audio);
+        } else { message.textContent = savedUsername + ": " + (item.text || "");}
         if (item.senderUid === auth.currentUser.uid) {
             message.classList.add("outgoing");
         } else {
@@ -215,6 +228,61 @@ function renderMessages() {
     exportButton.disabled = messages.length === 0;
     chat.scrollTop = chat.scrollHeight;
 }
+
+async function startRecording() {
+    recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true});
+    mediaRecorder = new MediaRecorder(recordingStream);
+    audioChunks = [];
+
+    mediaRecorder.addEventListener("dataavailable", function(event) {
+        audioChunks.push(event.data);
+    });
+
+    mediaRecorder.addEventListener("stop", async function () {
+        const blob = new Blob(audioChunks, {type: "audio/webm"});
+        const fileName = "voicenotes/" + auth.currentUser.uid + "/" + Date.now() + ".webm";
+        const audioRef = ref(storage, fileName);
+        await uploadBytes(audioRef, blob);
+        const audioUrl = await getDownloadURL(audioRef);
+        await addDoc(messagesRef, {
+            username: usernameInput.value.trim() || "Anonymous",
+            senderUid: auth.currentUser.uid,
+            type: "audio",
+            audioUrl: audioUrl,
+            time: new Date.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit"
+            }),
+            createdAt: serverTimestamp()
+        });
+    });
+
+    mediaRecorder.start();
+    isRecording = true;
+    voiceButton.textContent = "⏹";    
+}
+
+async function stopRecording() {
+    if (!mediaRecorder) {
+        return;
+    }
+
+    mediaRecorder.stop();
+    isRecording = false;
+    voiceButton.textContent = "🎤";
+
+    recordingStream.getTracks().forEach(function(track){
+        track.stop();
+    });
+}
+
+voiceButton.addEventListener("click", function () {
+    if(isRecording) {
+        stopRecording();
+    } else { 
+        startRecording();
+    }
+});
 
 async function sendMessage() {
     if (!signedIn) {
