@@ -32,8 +32,6 @@ const messageInput = document.getElementById("messageInput");
 const chat = document.getElementById("chat");
 const characterCount = document.getElementById("characterCount");
 const usernameInput = document.getElementById("usernameInput");
-const replyInput = document.getElementById("replyInput");
-const replyButton = document.getElementById("replyButton");
 const exportButton = document.getElementById("exportButton");
 const roomInput = document.getElementById("roomInput");
 const joinRoomButton = document.getElementById("joinRoomButton");
@@ -201,7 +199,11 @@ function renderMessages() {
         const message = document.createElement("p");
         const savedUsername = item.username || "Anonymous";
         message.textContent = savedUsername + ": " + item.text;
-        message.classList.add(item.type === "incoming" ? "incoming" : "outgoing");
+        if (item.senderUid === auth.currentUser.uid) {
+            message.classList.add("outgoing");
+        } else {
+            message.classList.add("incoming");
+        }
 
         const timestamp = document.createElement("small");
         timestamp.textContent = item.time || "";
@@ -227,6 +229,7 @@ async function sendMessage() {
 
     await addDoc(messagesRef, {
         username: username,
+        senderUid: auth.currentUser.uid,
         text: text,
         time: new Date().toLocaleTimeString([], {
             hour: "2-digit",
@@ -242,33 +245,7 @@ async function sendMessage() {
     messageInput.focus();
 }
 
-async function sendReply() {
-    if (!signedIn) {
-        return;
-    }
-    const text = replyInput.value.trim();
-
-    if (text === "" || text.length > 500) {
-        return;
-    }
-
-    await addDoc(messagesRef, {
-        username: "Guest",
-        text: text,
-        time: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit"
-        }),
-        type: "incoming",
-        createdAt: serverTimestamp()
-    });
-
-    replyInput.value = "";
-    replyInput.focus();
-}
-
 sendButton.addEventListener("click", sendMessage);
-replyButton.addEventListener("click", sendReply);
 
 messageInput.addEventListener("input", function () {
     characterCount.textContent = messageInput.value.length + " / 500";
@@ -278,12 +255,6 @@ messageInput.addEventListener("input", function () {
 messageInput.addEventListener("keydown", function (event) {
     if (event.key === "Enter") {
         sendMessage();
-    }
-});
-
-replyInput.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") {
-        sendReply();
     }
 });
 
@@ -338,7 +309,6 @@ exportButton.addEventListener("click", function () {
 
 sendButton.setAttribute("aria-label", "Send chat message");
 clearButton.setAttribute("aria-label", "Clear all chat messages");
-replyButton.setAttribute("aria-label", "Send incoming reply");
 exportButton.setAttribute("aria-label", "Export chat messages");
 const urlRoom = new URL(window.location.href).searchParams.get("room");
 if (urlRoom) {
